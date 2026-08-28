@@ -368,6 +368,14 @@ Variant GDScriptTextDocument::signatureHelp(const Dictionary &p_params) {
 	return ret;
 }
 
+Array GDScriptTextDocument::documentColor(const Dictionary &p_params) {
+	return GDScriptLanguageProtocol::get_singleton()->lsp_document_color(p_params);
+}
+
+Array GDScriptTextDocument::colorPresentation(const Dictionary &p_params) {
+	return GDScriptLanguageProtocol::get_singleton()->lsp_color_presentation(p_params);
+}
+
 GDScriptTextDocument::GDScriptTextDocument() {
 	file_checker = FileAccess::create(FileAccess::ACCESS_RESOURCES);
 }
