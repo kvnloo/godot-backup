@@ -45,6 +45,7 @@ class EditorHelpSearch;
 class FilterLineEdit;
 class HSplitContainer;
 class ItemList;
+class TabBar;
 class TabContainer;
 class Tree;
 class WindowWrapper;
@@ -90,7 +91,6 @@ class DocumentList : public VBoxContainer {
 
 	ItemList *item_list = nullptr;
 	LineEdit *filter = nullptr;
-	PopupMenu *context_menu = nullptr;
 
 	DocumentEditorContainer *document_editor_container = nullptr;
 
@@ -99,7 +99,6 @@ class DocumentList : public VBoxContainer {
 
 	void _document_selected(int p_index);
 	void _document_clicked(int p_index, Vector2 p_local_mouse_pos, MouseButton p_mouse_button_index);
-	void _show_context_menu();
 
 	void _update_item_list();
 
@@ -304,6 +303,8 @@ class DocumentEditorContainer : public MarginContainer {
 
 	bool is_main_editor = false;
 
+	PopupMenu *context_menu = nullptr;
+
 	void _menu_option(int p_option);
 	void _theme_option(int p_option);
 	void _show_save_theme_as_dialog();
@@ -376,6 +377,7 @@ class DocumentEditorContainer : public MarginContainer {
 	void _save_layout();
 	void _apply_editor_settings();
 	void _update_filenames();
+	void _update_tabs();
 	void _files_moved(const String &p_old_file, const String &p_new_file);
 	void _file_removed(const String &p_file);
 	void _autosave_scripts();
@@ -436,6 +438,17 @@ class DocumentEditorContainer : public MarginContainer {
 	void _close_builtin_scripts_from_scene(const String &p_scene);
 
 	void _toggle_files_pressed(bool p_pressed);
+
+	void _show_context_menu();
+	void _on_tab_close_pressed(int p_tab);
+	void _tab_bar_input(const Ref<InputEvent> &p_input);
+	Variant _get_drag_data_fw(const Point2 &p_point, Control *p_from_control);
+	bool _can_drop_data_fw(const Point2 &p_point, const Variant &p_data, Control *p_from) const;
+	void _drop_data_fw(const Point2 &p_point, const Variant &p_data, Control *p_from);
+	void _drop_files(const PackedStringArray p_files, int p_tab_index);
+	void _drag_move_tab(int p_from_index, int p_to_index);
+	void _drag_move_tab_from(TabBar *p_from_tabbar, int p_from_index, int p_to_index);
+	ScriptEditorBase *_get_editor_for_path(const String &p_path) const;
 
 protected:
 	void _notification(int p_what);
