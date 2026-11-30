@@ -108,7 +108,7 @@ void PluginConfigDialog::_on_canceled() {
 }
 
 void PluginConfigDialog::_on_required_text_changed() {
-	if (name_edit->get_text().is_empty()) {
+	if (name_edit->get_text().strip_edges().is_empty()) {
 		validation_panel->set_message(MSG_ID_PLUGIN, TTRC("Plugin name cannot be blank."), EditorValidationPanel::MSG_ERROR);
 	}
 
@@ -149,7 +149,7 @@ void PluginConfigDialog::_on_required_text_changed() {
 }
 
 String PluginConfigDialog::_get_subfolder() {
-	return subfolder_edit->get_text().is_empty() ? name_edit->get_text().validate_filename().replace_char(' ', '_').to_lower() : subfolder_edit->get_text();
+	return subfolder_edit->get_text().is_empty() ? name_edit->get_text().replace_char(' ', '_').validate_filename().to_lower() : subfolder_edit->get_text();
 }
 
 String PluginConfigDialog::_to_absolute_plugin_path(const String &p_plugin_name) {
