@@ -449,6 +449,15 @@ bool CollisionShape2DEditor::forward_canvas_gui_input(const Ref<InputEvent> &p_e
 		}
 	}
 
+	Ref<InputEventScreenTouch> st = p_event;
+	if (st.is_valid() && st->is_released()) {
+		if (hover_handle != -1) {
+			hover_handle = -1;
+			CanvasItemEditor::get_singleton()->set_cursor_shape_override();
+			return true;
+		}
+	}
+
 	return false;
 }
 
