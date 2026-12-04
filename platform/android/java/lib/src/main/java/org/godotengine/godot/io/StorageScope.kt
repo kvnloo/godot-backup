@@ -72,6 +72,7 @@ internal enum class StorageScope {
 			internal const val ACCESS_RESOURCES_PREFIX = "res://"
 			internal const val ASSETS_PREFIX = "assets://"
 			internal const val CONTENT_PREFIX = "content://"
+			internal const val CSHARP_PREFIX = "csharp://"
 		}
 
 		private val internalAppDir: String? = context.filesDir.canonicalPath
@@ -109,6 +110,10 @@ internal enum class StorageScope {
 			// If it's either content uri for a file, or starts with a tree uri.
 			if (path.startsWith(CONTENT_PREFIX)) {
 				return SAF
+			}
+
+			if (path.startsWith(CSHARP_PREFIX)) {
+				return UNKNOWN
 			}
 
 			var pathFile = File(path)
