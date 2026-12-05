@@ -29,6 +29,7 @@
 /**************************************************************************/
 
 #include "mesh_storage.h"
+#include "core/math/math_funcs.h"
 
 #ifdef GLES3_ENABLED
 
@@ -1588,6 +1589,19 @@ void MeshStorage::_multimesh_free(RID p_rid) {
 	multimesh_owner.free(p_rid);
 }
 
+static void _multimesh_fill_default_color(float *p_data, int p_instances, uint32_t p_stride, uint32_t p_color_offset){
+
+	uint16_t one = Math::make_half_float(1.0f);
+	uint32_t white[2] = {(uint32_t(one) << 16) | one, (uint32_t(one) << 16) | one};
+	for (int i = 0; i < p_instances; i++){
+
+		memcpy(p_data + i * p_stride + p_color_offset,white,sizeof(white));
+
+	}
+
+
+}
+
 void MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE::MultimeshTransformFormat p_transform_format, bool p_use_colors, bool p_use_custom_data, bool p_use_indirect) {
 	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
 	ERR_FAIL_NULL(multimesh);
@@ -1698,6 +1712,12 @@ void MeshStorage::_multimesh_make_local(MultiMesh *multimesh) const {
 			}
 		} else {
 			memset(w, 0, (size_t)multimesh->instances * multimesh->stride_cache * sizeof(float));
+
+			if (multimesh->uses_custom_data && !multimesh->uses_colors){
+
+				_multimesh_fill_default_color(w, multimesh->instances, multimesh->stride_cache, multimesh->color_offset_cache);
+			}
+
 		}
 	}
 	uint32_t data_cache_dirty_region_count = Math::division_round_up(multimesh->instances, MULTIMESH_DIRTY_REGION_SIZE);
