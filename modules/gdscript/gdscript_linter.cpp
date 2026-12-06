@@ -40,30 +40,25 @@
 // Checks ===========================================================================
 
 struct ConfusableIdentifier final {
-private:
 	static void check_identifier(const GDScriptParser::IdentifierNode *p_identifier, GDScriptParser &p_sink) {
-		const Ref<TextServer> &ts = TextServerManager::get_singleton()->get_primary_interface();
 		// Check for synthetic nodes (`start_line != -1`) manually, since this is not called directly by `GDScriptLinter`.
-		if (p_identifier && p_identifier->start_line != -1 && ts->has_feature(TextServer::FEATURE_UNICODE_SECURITY) && ts->spoof_check(p_identifier->name)) {
-			p_sink.push_warning(p_identifier, GDScriptWarning::CONFUSABLE_IDENTIFIER, p_identifier->name.string());
+		if (!p_identifier || p_identifier->start_line == -1) {
+			return;
 		}
-	}
 
-public:
-	static void check_class(const GDScriptParser::ClassNode *p_class, GDScriptParser &p_sink) { check_identifier(p_class->identifier, p_sink); }
-	static void check_assignable(const GDScriptParser::AssignableNode *p_var, GDScriptParser &p_sink) { check_identifier(p_var->identifier, p_sink); }
-	static void check_function(const GDScriptParser::FunctionNode *p_func, GDScriptParser &p_sink) { check_identifier(p_func->identifier, p_sink); }
-	static void check_signal(const GDScriptParser::SignalNode *p_sig, GDScriptParser &p_sink) { check_identifier(p_sig->identifier, p_sink); }
-	static void check_for(const GDScriptParser::ForNode *p_for, GDScriptParser &p_sink) { check_identifier(p_for->variable, p_sink); }
-	static void check_enum(const GDScriptParser::EnumNode *p_enum, GDScriptParser &p_sink) {
-		check_identifier(p_enum->identifier, p_sink);
-		for (const GDScriptParser::EnumNode::Value &value : p_enum->values) {
-			check_identifier(value.identifier, p_sink);
-		}
-	}
-	static void check_pattern(const GDScriptParser::PatternNode *p_pattern, GDScriptParser &p_sink) {
-		if (p_pattern->pattern_type == GDScriptParser::PatternNode::PT_BIND) {
-			check_identifier(p_pattern->bind, p_sink);
+		const GDScriptParser::Node *parent = p_identifier->parent;
+		if (parent &&
+				(dynamic_cast<const GDScriptParser::ClassNode *>(parent) ||
+						dynamic_cast<const GDScriptParser::AssignableNode *>(parent) ||
+						dynamic_cast<const GDScriptParser::FunctionNode *>(parent) ||
+						dynamic_cast<const GDScriptParser::SignalNode *>(parent) ||
+						dynamic_cast<const GDScriptParser::ForNode *>(parent) ||
+						dynamic_cast<const GDScriptParser::EnumNode *>(parent) ||
+						dynamic_cast<const GDScriptParser::PatternNode *>(parent))) {
+			const Ref<TextServer> &ts = TextServerManager::get_singleton()->get_primary_interface();
+			if (ts->has_feature(TextServer::FEATURE_UNICODE_SECURITY) && ts->spoof_check(p_identifier->name)) {
+				p_sink.push_warning(p_identifier, GDScriptWarning::CONFUSABLE_IDENTIFIER, p_identifier->name.string());
+			}
 		}
 	}
 };
@@ -97,13 +92,7 @@ void _FORCE_INLINE_ validated(const GDScriptParser::Node *p_node, GDScriptParser
 #define LINTER_CHECK(m_method) [](const GDScriptParser::Node *p_node, GDScriptParser &p_sink) { validated(p_node, p_sink, &m_method); }
 
 constexpr GDScriptLinter::CallbackWithValidation *const GDScriptLinter::checks[] = {
-	LINTER_CHECK(ConfusableIdentifier::check_assignable),
-	LINTER_CHECK(ConfusableIdentifier::check_class),
-	LINTER_CHECK(ConfusableIdentifier::check_enum),
-	LINTER_CHECK(ConfusableIdentifier::check_for),
-	LINTER_CHECK(ConfusableIdentifier::check_function),
-	LINTER_CHECK(ConfusableIdentifier::check_pattern),
-	LINTER_CHECK(ConfusableIdentifier::check_signal),
+	LINTER_CHECK(ConfusableIdentifier::check_identifier),
 
 	LINTER_CHECK(OnreadyWithCast::check_variable),
 };
