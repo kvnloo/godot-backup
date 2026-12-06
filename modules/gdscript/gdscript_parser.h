@@ -360,6 +360,108 @@ public:
 		Node *next = nullptr;
 		List<AnnotationNode *> annotations;
 
+#ifdef TOOLS_ENABLED
+		Node *parent = nullptr;
+		String get_type_name() const {
+			switch (type) {
+				case NONE:
+					return "NONE";
+				case ANNOTATION:
+					return "ANNOTATION";
+				case ARRAY:
+					return "ARRAY";
+				case ASSERT:
+					return "ASSERT";
+				case ASSIGNMENT:
+					return "ASSIGNMENT";
+				case AWAIT:
+					return "AWAIT";
+				case BINARY_OPERATOR:
+					return "BINARY_OPERATOR";
+				case BREAK:
+					return "BREAK";
+				case BREAKPOINT:
+					return "BREAKPOINT";
+				case CALL:
+					return "CALL";
+				case CAST:
+					return "CAST";
+				case CLASS:
+					return "CLASS";
+				case CONSTANT:
+					return "CONSTANT";
+				case CONTINUE:
+					return "CONTINUE";
+				case DICTIONARY:
+					return "DICTIONARY";
+				case ENUM:
+					return "ENUM";
+				case FOR:
+					return "FOR";
+				case FUNCTION:
+					return "FUNCTION";
+				case GET_NODE:
+					return "GET_NODE";
+				case IDENTIFIER:
+					return "IDENTIFIER";
+				case IF:
+					return "IF";
+				case LAMBDA:
+					return "LAMBDA";
+				case LITERAL:
+					return "LITERAL";
+				case MATCH:
+					return "MATCH";
+				case MATCH_BRANCH:
+					return "MATCH_BRANCH";
+				case PARAMETER:
+					return "PARAMETER";
+				case PASS:
+					return "PASS";
+				case PATTERN:
+					return "PATTERN";
+				case PRELOAD:
+					return "PRELOAD";
+				case RETURN:
+					return "RETURN";
+				case SELF:
+					return "SELF";
+				case SIGNAL:
+					return "SIGNAL";
+				case SUBSCRIPT:
+					return "SUBSCRIPT";
+				case SUITE:
+					return "SUITE";
+				case TERNARY_OPERATOR:
+					return "TERNARY_OPERATOR";
+				case TYPE:
+					return "TYPE";
+				case TYPE_TEST:
+					return "TYPE_TEST";
+				case UNARY_OPERATOR:
+					return "UNARY_OPERATOR";
+				case VARIABLE:
+					return "VARIABLE";
+				case WHILE:
+					return "WHILE";
+				default:
+					ERR_FAIL_V_MSG("UNKNOWN", vformat("Tried to get name of unknown node type %d.", type));
+			}
+		}
+
+		/// @brief Provides a string representation of the types of the nodes "above"
+		/// this node, until the root of the AST is reached. Useful for debugging AST traversal.
+		String get_ancestry_hierarchy() const {
+			String s = get_type_name();
+			Node *p = parent;
+			while (p != nullptr) {
+				s += "->" + p->get_type_name();
+				p = p->parent;
+			}
+			return s;
+		}
+#endif // TOOLS_ENABLED
+
 		virtual bool is_expression() const { return false; }
 
 		virtual ~Node() {}
@@ -1518,6 +1620,12 @@ private:
 
 		node->next = list;
 		list = node;
+
+#ifdef TOOLS_ENABLED
+		if (!nodes_in_progress.is_empty()) {
+			node->parent = nodes_in_progress.back()->get();
+		}
+#endif // TOOLS_ENABLED
 
 		reset_extents(node, previous);
 		nodes_in_progress.push_back(node);
