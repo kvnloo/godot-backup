@@ -360,6 +360,8 @@ public:
 		Node *next = nullptr;
 		List<AnnotationNode *> annotations;
 
+		Node *parent = nullptr;
+
 		virtual bool is_expression() const { return false; }
 
 		virtual ~Node() {}
@@ -1518,6 +1520,10 @@ private:
 
 		node->next = list;
 		list = node;
+
+		if (!nodes_in_progress.is_empty()) {
+			node->parent = nodes_in_progress.back()->get();
+		}
 
 		reset_extents(node, previous);
 		nodes_in_progress.push_back(node);
