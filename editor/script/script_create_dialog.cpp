@@ -499,6 +499,7 @@ void ScriptCreateDialog::_create() {
 
 void ScriptCreateDialog::_browse_class_in_tree() {
 	select_class->set_base_type(base_type);
+	select_class->set_virtual_inherit(ScriptServer::get_language(language_menu->get_selected())->get_name() != "C#");
 	select_class->popup_create(true);
 	select_class->set_title(vformat(TTR("Inherit %s"), base_type));
 	select_class->set_ok_button_text(TTR("Inherit"));

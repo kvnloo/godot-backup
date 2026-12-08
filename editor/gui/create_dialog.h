@@ -71,6 +71,7 @@ class CreateDialog : public ConfirmationDialog {
 	String base_type;
 	bool is_base_type_node = false;
 	bool allow_abstract_scripts = false;
+	bool allow_virtual_classes = false;
 	String icon_fallback;
 	String preferred_search_result_type;
 
@@ -150,6 +151,8 @@ public:
 
 	void popup_create(bool p_dont_clear, bool p_replace_mode = false, const String &p_current_type = "", const String &p_current_name = "");
 	void for_inherit();
+
+	void set_virtual_inherit(bool p_allow_virtual_classes);
 
 	CreateDialog();
 };
