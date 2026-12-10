@@ -35,6 +35,7 @@
 #include "core/os/os.h"
 
 #include <cstdio>
+#include <cstdlib>
 
 struct LocalDebugger::ScriptsProfiler {
 	struct ProfileInfoSort {
@@ -286,8 +287,8 @@ void LocalDebugger::debug(bool p_can_continue, bool p_is_error_breakpoint) {
 			script_debugger->set_lines_left(-1);
 
 			MainLoop *main_loop = OS::get_singleton()->get_main_loop();
-			if (main_loop->get_class() == "SceneTree") {
-				main_loop->call("quit");
+			if (main_loop && main_loop->get_class() == "SceneTree") {
+				main_loop->call("quit", p_is_error_breakpoint ? EXIT_FAILURE : EXIT_SUCCESS);
 			}
 			break;
 		} else if (line.begins_with("delete")) {
