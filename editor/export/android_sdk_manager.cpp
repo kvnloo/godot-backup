@@ -41,7 +41,10 @@
 #include "scene/gui/progress_bar.h"
 #include "scene/gui/rich_text_label.h"
 
+#include "modules/modules_enabled.gen.h" // IWYU pragma: keep. For zip.
+#ifdef MODULE_ZIP_ENABLED
 #include "modules/zip/zip_reader.h"
+#endif
 
 namespace {
 struct SDKPackage {
@@ -501,6 +504,7 @@ void AndroidSDKManager::_java_sdk_installed() {
 Error AndroidSDKManager::_extract_java_sdk(const String &p_file, const String &p_target_path) {
 	print_verbose(vformat("Extracting Java SDK from %s to %s", p_file, p_target_path));
 	if (OS::get_singleton()->has_feature("windows")) {
+#ifdef MODULE_ZIP_ENABLED
 		Ref<ZIPReader> reader;
 		reader.instantiate();
 		Error err = reader->open(p_file);
@@ -543,6 +547,10 @@ Error AndroidSDKManager::_extract_java_sdk(const String &p_file, const String &p
 			}
 		}
 		return OK;
+#else
+		ERR_PRINT("The ZIP module was disabled when compiling; Unable to extract the Java SDK.");
+		return ERR_UNAVAILABLE;
+#endif
 	} else {
 		// Use `tar` for extraction on Linux and macOS.
 		Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
