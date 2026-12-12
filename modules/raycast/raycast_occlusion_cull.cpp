@@ -36,6 +36,10 @@
 #include "core/object/worker_thread_pool.h"
 #include "core/os/os.h"
 
+#if defined(_MSC_VER) && !defined(__SSE2__) && (defined(_M_IX86) || (defined(_M_X64) && !defined(_M_ARM64EC)))
+#define __SSE2__ // Define __SSE2__ to correctly set up FTZ/DAZ below; MSVC does not do it for us but we always have it available
+#endif
+
 #ifdef __SSE2__
 #include <pmmintrin.h>
 #endif
@@ -383,12 +387,9 @@ void RaycastOcclusionCull::Scenario::_transform_vertices_range(const Vector3 *p_
 }
 
 void RaycastOcclusionCull::Scenario::free() {
-	if (commit_thread) {
-		if (commit_thread->is_started()) {
-			commit_thread->wait_to_finish();
-		}
-		memdelete(commit_thread);
-		commit_thread = nullptr;
+	if (commit_task != WorkerThreadPool::INVALID_TASK_ID) {
+		WorkerThreadPool::get_singleton()->wait_for_task_completion(commit_task);
+		commit_task = WorkerThreadPool::INVALID_TASK_ID;
 	}
 
 	for (int i = 0; i < 2; i++) {
@@ -402,20 +403,29 @@ void RaycastOcclusionCull::Scenario::free() {
 void RaycastOcclusionCull::Scenario::_commit_scene(void *p_ud) {
 	Scenario *scenario = (Scenario *)p_ud;
 	int commit_idx = 1 - (scenario->current_scene_idx);
+
+#ifdef __SSE2__
+	// Embree internally sets FTZ & denormals-as-zero on its own thread pool
+	// Calling rtcCommitScene results in some build work being done on the calling thread.
+	// To ensure FP consistency and faster builds we set this here and restore afterwards.
+	uint32_t mxcsr = _mm_getcsr();
+	_mm_setcsr(mxcsr | _MM_FLUSH_ZERO_ON | _MM_DENORMALS_ZERO_ON);
+#endif
+
 	rtcCommitScene(scenario->ebr_scene[commit_idx]);
-	scenario->commit_done = true;
+
+#ifdef __SSE2__
+	_mm_setcsr(mxcsr);
+#endif
 }
 
 void RaycastOcclusionCull::Scenario::update() {
 	ERR_FAIL_NULL(singleton);
 
-	if (commit_thread == nullptr) {
-		commit_thread = memnew(Thread);
-	}
-
-	if (commit_thread->is_started()) {
-		if (commit_done) {
-			commit_thread->wait_to_finish();
+	if (commit_task != WorkerThreadPool::INVALID_TASK_ID) {
+		if (WorkerThreadPool::get_singleton()->is_task_completed(commit_task)) {
+			WorkerThreadPool::get_singleton()->wait_for_task_completion(commit_task);
+			commit_task = WorkerThreadPool::INVALID_TASK_ID;
 			current_scene_idx = 1 - current_scene_idx;
 		} else {
 			return;
@@ -478,8 +488,7 @@ void RaycastOcclusionCull::Scenario::update() {
 	}
 
 	dirty = false;
-	commit_done = false;
-	commit_thread->start(&Scenario::_commit_scene, this);
+	commit_task = WorkerThreadPool::get_singleton()->add_native_task(&Scenario::_commit_scene, this, false, SNAME("OcclusionCullUpdate"));
 }
 
 void RaycastOcclusionCull::Scenario::_raycast(uint32_t p_idx, const RaycastThreadData *p_raycast_data) const {
@@ -651,12 +660,13 @@ void RaycastOcclusionCull::set_build_quality(RSE::ViewportOcclusionCullingBuildQ
 }
 
 void RaycastOcclusionCull::_init_embree() {
-#ifdef __SSE2__
-	_MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
-	_MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-#endif
-
-	String settings = vformat("threads=%d", MAX(1, OS::get_singleton()->get_processor_count() - 2));
+	int threads = GLOBAL_GET("rendering/occlusion_culling/bvh_build_threads");
+	if (threads < 0) {
+		// When using the maximum available cores, the task we submit will cooperatively pick up build work.
+		// In addition, we have at least one thread (render) that we'd expect to be busy at this time, hence -2.
+		threads = OS::get_singleton()->get_processor_count() - 2;
+	}
+	String settings = vformat("threads=%d", MAX(1, threads));
 	ebr_device = rtcNewDevice(settings.utf8().ptr());
 }
 
