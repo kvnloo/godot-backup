@@ -36,6 +36,7 @@
 #include "core/object/class_db.h"
 #include "core/os/os.h"
 #include "core/profiling/profiling.h"
+#include "core/variant/type_helpers.h"
 
 #ifdef DEBUG_ENABLED
 
@@ -3039,7 +3040,7 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 				if (!container->iter_init(*counter, valid)) {
 #ifdef DEBUG_ENABLED
 					if (!valid) {
-						err_text = "Unable to iterate on object of type '" + Variant::get_type_name(container->get_type()) + "'.";
+						err_text = vformat("Unable to iterate on object of type %s.", VariantTypeHelpers::get_type_display_name(*container));
 						OPCODE_BREAK;
 					}
 #endif
@@ -3052,7 +3053,7 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 					*iterator = container->iter_get(*counter, valid);
 #ifdef DEBUG_ENABLED
 					if (!valid) {
-						err_text = "Unable to obtain iterator object of type '" + Variant::get_type_name(container->get_type()) + "'.";
+						err_text = vformat(R"(There was an error calling "_iter_get" on iterator object of type %s.)", VariantTypeHelpers::get_type_display_name(*container));
 						OPCODE_BREAK;
 					}
 #endif
@@ -3373,8 +3374,7 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 
 #ifdef DEBUG_ENABLED
 				if (ref.size() != 1 || ce.error != Callable::CallError::CALL_OK) {
-					// TODO: Output type of object instead of the object after GH-125022. (Also add test after message does not contain object id.)
-					err_text = vformat(R"(There was an error calling "_iter_next" on iterator object of type "%s".)", obj);
+					err_text = vformat("Unable to iterate on object of type %s.", VariantTypeHelpers::get_type_display_name(obj));
 					OPCODE_BREAK;
 				}
 #endif
@@ -3389,8 +3389,7 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 					*iterator = obj->callp(CoreStringName(_iter_get), const_cast<const Variant **>(&state_ptr), 1, ce);
 #ifdef DEBUG_ENABLED
 					if (ce.error != Callable::CallError::CALL_OK) {
-						// TODO: Output type of object instead of the object after GH-125022. (Also add test after message does not contain object id.)
-						err_text = vformat(R"(There was an error calling "_iter_get" on iterator object of type "%s".)", obj);
+						err_text = vformat(R"(There was an error calling "_iter_get" on iterator object of type %s.)", VariantTypeHelpers::get_type_display_name(obj));
 						OPCODE_BREAK;
 					}
 #endif
@@ -3443,7 +3442,7 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 				if (!container->iter_next(*counter, valid)) {
 #ifdef DEBUG_ENABLED
 					if (!valid) {
-						err_text = "Unable to iterate on object of type '" + Variant::get_type_name(container->get_type()) + "' (type changed since first iteration?).";
+						err_text = vformat(R"(There was an error calling "_iter_next" on iterator object of type %s.)", VariantTypeHelpers::get_type_display_name(*container));
 						OPCODE_BREAK;
 					}
 #endif
@@ -3456,7 +3455,7 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 					*iterator = container->iter_get(*counter, valid);
 #ifdef DEBUG_ENABLED
 					if (!valid) {
-						err_text = "Unable to obtain iterator object of type '" + Variant::get_type_name(container->get_type()) + "' (but was obtained on first iteration?).";
+						err_text = vformat(R"(There was an error calling "_iter_get" on iterator object of type %s.)", VariantTypeHelpers::get_type_display_name(*container));
 						OPCODE_BREAK;
 					}
 #endif
@@ -3734,8 +3733,7 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 
 #ifdef DEBUG_ENABLED
 				if (VariantInternal::get_array(state)->size() != 1 || ce.error != Callable::CallError::CALL_OK) {
-					// TODO: Output type of object instead of the object after GH-125022. (Also add test after message does not contain object id.)
-					err_text = vformat(R"(There was an error calling "_iter_next" on iterator object of type "%s".)", obj);
+					err_text = vformat(R"(There was an error calling "_iter_next" on iterator object of type %s.)", VariantTypeHelpers::get_type_display_name(obj));
 					OPCODE_BREAK;
 				}
 #endif
@@ -3751,8 +3749,7 @@ Variant GDScriptFunction::call(GDScriptInstance *p_instance, const Variant **p_a
 					*iterator = obj->callp(CoreStringName(_iter_get), const_cast<const Variant **>(&state_ptr), 1, ce);
 #ifdef DEBUG_ENABLED
 					if (ce.error != Callable::CallError::CALL_OK) {
-						// TODO: Output type of object instead of the object after GH-125022. (Also add test after message does not contain object id.)
-						err_text = vformat(R"(There was an error calling "_iter_get" on iterator object of type "%s".)", obj);
+						err_text = vformat(R"(There was an error calling "_iter_get" on iterator object of type %s.)", VariantTypeHelpers::get_type_display_name(obj));
 						OPCODE_BREAK;
 					}
 #endif
