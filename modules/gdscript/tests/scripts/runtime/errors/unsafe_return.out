@@ -1,0 +1,10 @@
+GDTEST_RUNTIME_ERROR
+=== Invalid Array return ===
+>> SCRIPT ERROR at runtime/errors/unsafe_return.gd:17 on t(): Trying to return a value of type "Array" from a function whose return type is "Array[int]".
+>> SCRIPT ERROR at runtime/errors/unsafe_return.gd:18 on t(): Trying to return a value of type "Array" from a function whose return type is "Array[int]".
+=== Invalid Dictionary return ===
+>> SCRIPT ERROR at runtime/errors/unsafe_return.gd:20 on t(): Trying to return a value of type "Dictionary" from a function whose return type is "Dictionary[int, int]".
+>> SCRIPT ERROR at runtime/errors/unsafe_return.gd:21 on t(): Trying to return a value of type "Dictionary" from a function whose return type is "Dictionary[int, int]".
+=== Invalid polymorphic return ===
+>> SCRIPT ERROR at runtime/errors/unsafe_return.gd:23 on t(): Trying to return a value of type "RefCounted (A)" from a function whose return type is "B".
+>> SCRIPT ERROR at runtime/errors/unsafe_return.gd:24 on t(): Trying to return a value of type "RefCounted" from a function whose return type is "Resource".
