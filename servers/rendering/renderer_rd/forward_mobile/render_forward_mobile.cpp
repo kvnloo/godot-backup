@@ -238,7 +238,7 @@ RID RenderForwardMobile::RenderBufferDataForwardMobile::get_vrs_texture() {
 		}
 	}
 #endif // XR_DISABLED
-	if (vrs_texture.is_null() && render_buffers->has_texture(RB_SCOPE_VRS, RB_TEXTURE)) {
+	if (vrs_texture.is_null() && render_buffers->get_has_valid_vrs_image()) {
 		vrs_texture = render_buffers->get_texture(RB_SCOPE_VRS, RB_TEXTURE);
 	}
 
@@ -881,7 +881,7 @@ void RenderForwardMobile::_render_scene(RenderDataRD *p_render_data, const Color
 
 	_update_vrs(rb);
 
-	if (rb->has_texture(RB_SCOPE_VRS, RB_TEXTURE)) {
+	if (rb->get_has_valid_vrs_image()) {
 		global_pipeline_data_required.use_vrs = true;
 	}
 

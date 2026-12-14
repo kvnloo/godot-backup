@@ -113,46 +113,62 @@ Size2i VRS::get_vrs_texture_size(const Size2i p_base_size) const {
 	return Size2i((p_base_size.x + vrs_texel_size.x - 1) / vrs_texel_size.x, (p_base_size.y + vrs_texel_size.y - 1) / vrs_texel_size.y);
 }
 
-void VRS::update_vrs_texture(RID p_vrs_fb, RID p_render_target) {
+bool VRS::update_vrs_texture(RID p_vrs_fb, RID p_render_target) {
 	TextureStorage *texture_storage = TextureStorage::get_singleton();
 	RSE::ViewportVRSMode vrs_mode = texture_storage->render_target_get_vrs_mode(p_render_target);
 	RSE::ViewportVRSUpdateMode vrs_update_mode = texture_storage->render_target_get_vrs_update_mode(p_render_target);
 
-	if (vrs_mode != RSE::VIEWPORT_VRS_DISABLED && vrs_update_mode != RSE::VIEWPORT_VRS_UPDATE_DISABLED) {
-		RD::get_singleton()->draw_command_begin_label("VRS Setup");
+	if (vrs_mode == RSE::VIEWPORT_VRS_DISABLED) {
+		return false;
+	}
 
-		if (vrs_mode == RSE::VIEWPORT_VRS_TEXTURE) {
-			RID vrs_texture = texture_storage->render_target_get_vrs_texture(p_render_target);
+	if (vrs_update_mode == RSE::VIEWPORT_VRS_UPDATE_DISABLED) {
+		// Assume our update happened atleast once.
+		// If the user enabled VRS and then disabled the update, fool on them!
+		return true;
+	}
+
+	RD::get_singleton()->draw_command_begin_label("VRS Setup");
+
+	bool have_valid_image = false;
+
+	if (vrs_mode == RSE::VIEWPORT_VRS_TEXTURE) {
+		RID vrs_texture = texture_storage->render_target_get_vrs_texture(p_render_target);
+		if (vrs_texture.is_valid()) {
+			RID rd_texture = texture_storage->texture_get_rd_texture(vrs_texture);
+			int layers = texture_storage->texture_get_layers(vrs_texture);
+			if (rd_texture.is_valid()) {
+				// Copy into our density buffer
+				copy_vrs(rd_texture, p_vrs_fb, layers > 1);
+
+				if (vrs_update_mode == RSE::VIEWPORT_VRS_UPDATE_ONCE) {
+					texture_storage->render_target_set_vrs_update_mode(p_render_target, RSE::VIEWPORT_VRS_UPDATE_DISABLED);
+				}
+
+				have_valid_image = true;
+			}
+		}
+#ifndef XR_DISABLED
+	} else if (vrs_mode == RSE::VIEWPORT_VRS_XR) {
+		Ref<XRInterface> interface = XRServer::get_singleton()->get_primary_interface();
+		if (interface.is_valid() && interface->get_vrs_texture_format() == XRInterface::XR_VRS_TEXTURE_FORMAT_UNIFIED) {
+			RID vrs_texture = interface->get_vrs_texture();
 			if (vrs_texture.is_valid()) {
 				RID rd_texture = texture_storage->texture_get_rd_texture(vrs_texture);
 				int layers = texture_storage->texture_get_layers(vrs_texture);
+
 				if (rd_texture.is_valid()) {
 					// Copy into our density buffer
 					copy_vrs(rd_texture, p_vrs_fb, layers > 1);
+
+					have_valid_image = true;
 				}
 			}
-
-			if (vrs_update_mode == RSE::VIEWPORT_VRS_UPDATE_ONCE) {
-				texture_storage->render_target_set_vrs_update_mode(p_render_target, RSE::VIEWPORT_VRS_UPDATE_DISABLED);
-			}
-#ifndef XR_DISABLED
-		} else if (vrs_mode == RSE::VIEWPORT_VRS_XR) {
-			Ref<XRInterface> interface = XRServer::get_singleton()->get_primary_interface();
-			if (interface.is_valid() && interface->get_vrs_texture_format() == XRInterface::XR_VRS_TEXTURE_FORMAT_UNIFIED) {
-				RID vrs_texture = interface->get_vrs_texture();
-				if (vrs_texture.is_valid()) {
-					RID rd_texture = texture_storage->texture_get_rd_texture(vrs_texture);
-					int layers = texture_storage->texture_get_layers(vrs_texture);
-
-					if (rd_texture.is_valid()) {
-						// Copy into our density buffer
-						copy_vrs(rd_texture, p_vrs_fb, layers > 1);
-					}
-				}
-			}
-#endif // XR_DISABLED
 		}
+#endif // XR_DISABLED
 
 		RD::get_singleton()->draw_command_end_label();
 	}
+
+	return have_valid_image;
 }
