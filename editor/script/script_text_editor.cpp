@@ -747,7 +747,7 @@ void ScriptTextEditor::_update_background_color() {
 		te->set_line_background_color(i, is_folded_code_region ? folded_code_region_color : Color(0, 0, 0, 0));
 	}
 
-	te->clear_underlines();
+	te->clear_effects();
 
 	if (te->get_line_count() <= 0 || Math::is_zero_approx(warning_line_color.a + warning_underline_color.a + marked_line_color.a + error_underline_color.a)) {
 		return;
@@ -770,6 +770,10 @@ void ScriptTextEditor::_update_background_color() {
 		}
 
 		int folded_line_header = te->get_folded_line_header(start_line);
+
+		if (diagnostic.code == "UNREACHABLE_CODE") {
+			te->add_fade_section(start_line, start_column, end_line, end_column);
+		}
 
 		switch (diagnostic.severity) {
 			case EditorLanguage::DiagnosticSeverity::ERROR: {

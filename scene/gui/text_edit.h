@@ -308,8 +308,13 @@ private:
 	String ime_text = "";
 	Point2 ime_selection;
 
-	// Underline effects.
-	struct Underline {
+	// Annotation effects.
+	struct AnnotationEffect {
+		enum Type {
+			TYPE_UNDERLINE,
+			TYPE_FADED
+		};
+		Type type;
 		Color color;
 		int start_line;
 		int start_column;
@@ -320,8 +325,8 @@ private:
 			return start_line <= p_line && p_line <= end_line;
 		}
 	};
-	LocalVector<Underline> underlines;
-	void _cut_line_from_underline(Underline &r_ul, int p_line);
+	LocalVector<AnnotationEffect> annotation_effects;
+	void _cut_line_from_effect(AnnotationEffect &r_ul, int p_line);
 
 	// Placeholder
 	String placeholder_text = "";
@@ -504,7 +509,7 @@ private:
 	bool _is_line_col_in_range(int p_line, int p_column, int p_from_line, int p_from_column, int p_to_line, int p_to_column, bool p_include_edges = true) const;
 
 	void _offset_carets_after(int p_old_line, int p_old_column, int p_new_line, int p_new_column, bool p_include_selection_begin = true, bool p_include_selection_end = true);
-	void _offset_underlines_after(int p_old_line, int p_old_column, int p_new_line, int p_new_column);
+	void _offset_effects_after(int p_old_line, int p_old_column, int p_new_line, int p_new_column);
 
 	void _cancel_drag_and_drop_text();
 
@@ -839,22 +844,32 @@ protected:
 	GDVIRTUAL1(_paste_primary_clipboard, int)
 
 public:
-	void clear_underlines() { underlines.clear(); }
+	void clear_effects() { annotation_effects.clear(); }
 	void add_underline(const Color &p_color, int p_start_line, int p_start_column, int p_end_line, int p_end_column) {
-		Underline u;
+		AnnotationEffect u;
+		u.type = AnnotationEffect::TYPE_UNDERLINE;
 		u.color = p_color;
 		u.start_line = p_start_line;
 		u.start_column = p_start_column;
 		u.end_line = p_end_line;
 		u.end_column = p_end_column;
-		underlines.push_back(u);
+		annotation_effects.push_back(u);
 	}
 	void update_underline_color(const Color &p_original_color, const Color &p_new_color) {
-		for (Underline &ul : underlines) {
+		for (AnnotationEffect &ul : annotation_effects) {
 			if (ul.color == p_original_color) {
 				ul.color = p_new_color;
 			}
 		}
+	}
+	void add_fade_section(int p_start_line, int p_start_column, int p_end_line, int p_end_column) {
+		AnnotationEffect u;
+		u.type = AnnotationEffect::TYPE_FADED;
+		u.start_line = p_start_line;
+		u.start_column = p_start_column;
+		u.end_line = p_end_line;
+		u.end_column = p_end_column;
+		annotation_effects.push_back(u);
 	}
 
 	/* General overrides. */

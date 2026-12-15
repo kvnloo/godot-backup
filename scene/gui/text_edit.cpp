@@ -1816,6 +1816,31 @@ void TextEdit::_notification(int p_what) {
 						bool had_glyphs_drawn = false;
 						for (int k = 0; k < glyphs[j].repeat; k++) {
 							if (!clipped && (char_ofs + char_margin) >= xmargin_beg && (char_ofs + glyphs[j].advance + char_margin) <= xmargin_end) {
+								// Determine whether or not to draw this glyph with a faded style.
+								for (const AnnotationEffect &u : annotation_effects) {
+									if (u.type != AnnotationEffect::TYPE_FADED) {
+										continue;
+									}
+
+									if (line < u.start_line || line > u.end_line) {
+										continue;
+									}
+
+									int start_column = u.start_column;
+									int end_column = u.end_column;
+
+									if (line != u.start_line) {
+										start_column = 0;
+									}
+									if (line != u.end_line) {
+										end_column = last_visible_char;
+									}
+
+									if (j >= start_column && j <= end_column) {
+										gl_color.a = 0.5;
+									}
+								}
+
 								if (glyphs[j].font_rid != RID()) {
 									TS->font_draw_glyph(glyphs[j].font_rid, text_ci, glyphs[j].font_size, Vector2(char_margin + char_ofs + glyphs[j].x_off, ofs_y + glyphs[j].y_off), glyphs[j].index, gl_color);
 									had_glyphs_drawn = true;
@@ -1841,7 +1866,11 @@ void TextEdit::_notification(int p_what) {
 						}
 					}
 
-					for (const Underline &u : underlines) {
+					for (const AnnotationEffect &u : annotation_effects) {
+						if (u.type != AnnotationEffect::TYPE_UNDERLINE) {
+							continue;
+						}
+
 						if (line < u.start_line || line > u.end_line) {
 							continue;
 						}
@@ -3742,7 +3771,7 @@ void TextEdit::_do_backspace(bool p_word, bool p_all_to_left) {
 			collapse_carets(get_caret_line(caret_index), 0, get_caret_line(caret_index), caret_current_column);
 			set_caret_column(0, caret_index == 0, caret_index);
 			_offset_carets_after(get_caret_line(caret_index), caret_current_column, get_caret_line(caret_index), 0);
-			_offset_underlines_after(get_caret_line(caret_index), caret_current_column, get_caret_line(caret_index), 0);
+			_offset_effects_after(get_caret_line(caret_index), caret_current_column, get_caret_line(caret_index), 0);
 			continue;
 		}
 
@@ -3775,7 +3804,7 @@ void TextEdit::_do_backspace(bool p_word, bool p_all_to_left) {
 			collapse_carets(get_caret_line(caret_index), column, get_caret_line(caret_index), from_column);
 			set_caret_column(column, caret_index == 0, caret_index);
 			_offset_carets_after(get_caret_line(caret_index), from_column, get_caret_line(caret_index), column);
-			_offset_underlines_after(get_caret_line(caret_index), from_column, get_caret_line(caret_index), column);
+			_offset_effects_after(get_caret_line(caret_index), from_column, get_caret_line(caret_index), column);
 		}
 	}
 
@@ -3852,7 +3881,7 @@ void TextEdit::_delete(bool p_word, bool p_all_to_right) {
 		_remove_text(get_caret_line(caret_index), get_caret_column(caret_index), next_line, next_column);
 		collapse_carets(get_caret_line(caret_index), get_caret_column(caret_index), next_line, next_column);
 		_offset_carets_after(next_line, next_column, get_caret_line(caret_index), get_caret_column(caret_index));
-		_offset_underlines_after(next_line, next_column, get_caret_line(caret_index), get_caret_column(caret_index));
+		_offset_effects_after(next_line, next_column, get_caret_line(caret_index), get_caret_column(caret_index));
 	}
 
 	end_multicaret_edit();
@@ -4718,9 +4747,9 @@ void TextEdit::set_line(int p_line, const String &p_new_text) {
 	// Don't offset carets that were on the old line.
 	_offset_carets_after(p_line, old_column, new_line, new_column, false, false);
 
-	// Shift underline start and end columns.
+	// Shift effect start and end columns.
 	int col_delta = new_column - old_column;
-	for (Underline &u : underlines) {
+	for (AnnotationEffect &u : annotation_effects) {
 		if (u.start_line == new_line) {
 			u.start_column += col_delta;
 		}
@@ -4845,18 +4874,18 @@ void TextEdit::swap_lines(int p_from_line, int p_to_line) {
 	String from_line_text = get_line(p_from_line);
 	String to_line_text = get_line(p_to_line);
 
-	// Separate underlines on both lines so they can be swapped.
-	// `_cut_line_from_underline` can push to `underlines` so iterate to the original size.
+	// Separate effects on both lines so they can be swapped.
+	// `_cut_line_from_effect` can push to `annotation_effects` so iterate to the original size.
 	// The second cut can operate on the results of the first one, so loop separately.
-	int num_underlines = underlines.size();
-	for (int i = 0; i < num_underlines; i++) {
-		Underline &ul = underlines[i];
-		_cut_line_from_underline(ul, p_from_line);
+	int num_effects = annotation_effects.size();
+	for (int i = 0; i < num_effects; i++) {
+		AnnotationEffect &ul = annotation_effects[i];
+		_cut_line_from_effect(ul, p_from_line);
 	}
-	num_underlines = underlines.size();
-	for (int i = 0; i < num_underlines; i++) {
-		Underline &ul = underlines[i];
-		_cut_line_from_underline(ul, p_to_line);
+	num_effects = annotation_effects.size();
+	for (int i = 0; i < num_effects; i++) {
+		AnnotationEffect &ul = annotation_effects[i];
+		_cut_line_from_effect(ul, p_to_line);
 	}
 
 	begin_complex_operation();
@@ -4883,8 +4912,8 @@ void TextEdit::swap_lines(int p_from_line, int p_to_line) {
 		}
 	}
 
-	// Swap underlines.
-	for (Underline &ul : underlines) {
+	// Swap effects.
+	for (AnnotationEffect &ul : annotation_effects) {
 		if (ul.start_line == p_from_line) {
 			ul.start_line = p_to_line;
 			ul.end_line = p_to_line;
@@ -4901,44 +4930,46 @@ void TextEdit::swap_lines(int p_from_line, int p_to_line) {
 	end_complex_operation();
 }
 
-void TextEdit::_cut_line_from_underline(Underline &r_ul, int p_line) {
-	// If this underline doesn't contain the line we want to cut,
+void TextEdit::_cut_line_from_effect(AnnotationEffect &r_ul, int p_line) {
+	// If this effect doesn't contain the line we want to cut,
 	// then no cuts are needed.
 	if (!r_ul.contains_line(p_line)) {
 		return;
 	}
 
-	// If this underline is only on the line we want to cut,
+	// If this effect is only on the line we want to cut,
 	// then no cuts are needed.
 	if (r_ul.start_line == p_line && r_ul.end_line == p_line) {
 		return;
 	}
 
-	// If this underline ends after line we want to cut,
-	// then add an underline starting after the line to cut.
+	// If this effect ends after line we want to cut,
+	// then add an effect starting after the line to cut.
 	if (r_ul.end_line > p_line) {
-		Underline new_ul;
+		AnnotationEffect new_ul;
+		new_ul.type = r_ul.type;
 		new_ul.start_line = p_line + 1;
 		new_ul.start_column = 0;
 		new_ul.end_line = r_ul.end_line;
 		new_ul.end_column = r_ul.end_column;
 		new_ul.color = r_ul.color;
-		underlines.push_back(new_ul);
+		annotation_effects.push_back(new_ul);
 
 		r_ul.end_line = p_line;
 		r_ul.end_column = text[r_ul.end_line].length();
 	}
 
-	// If this underline starts before the line we want to cut,
-	// then add an underline ending before the line to cut.
+	// If this effect starts before the line we want to cut,
+	// then add an effect ending before the line to cut.
 	if (r_ul.start_line < p_line) {
-		Underline new_ul;
+		AnnotationEffect new_ul;
+		new_ul.type = r_ul.type;
 		new_ul.start_line = r_ul.start_line;
 		new_ul.start_column = r_ul.start_column;
 		new_ul.end_line = p_line - 1;
 		new_ul.end_column = text[p_line - 1].length();
 		new_ul.color = r_ul.color;
-		underlines.push_back(new_ul);
+		annotation_effects.push_back(new_ul);
 
 		r_ul.start_line = p_line;
 		r_ul.start_column = 0;
@@ -4954,7 +4985,7 @@ void TextEdit::insert_line_at(int p_line, const String &p_text) {
 	int new_line, new_column;
 	_insert_text(p_line, 0, p_text + "\n", &new_line, &new_column);
 	_offset_carets_after(p_line, 0, new_line, new_column);
-	_offset_underlines_after(p_line, 0, new_line, new_column);
+	_offset_effects_after(p_line, 0, new_line, new_column);
 
 	end_complex_operation();
 }
@@ -5016,7 +5047,7 @@ void TextEdit::remove_line_at(int p_line, bool p_move_carets_down) {
 		merge_overlapping_carets();
 	}
 	_offset_carets_after(next_line, next_column, from_line, from_column);
-	_offset_underlines_after(next_line, next_column, from_line, from_column);
+	_offset_effects_after(next_line, next_column, from_line, from_column);
 	end_multicaret_edit();
 	end_complex_operation();
 
@@ -5046,7 +5077,7 @@ void TextEdit::insert_text_at_caret(const String &p_text, int p_caret) {
 		_insert_text(from_line, from_col, p_text, &new_line, &new_column);
 		_update_scrollbars();
 		_offset_carets_after(from_line, from_col, new_line, new_column);
-		_offset_underlines_after(from_line, from_col, new_line, new_column);
+		_offset_effects_after(from_line, from_col, new_line, new_column);
 
 		set_caret_line(new_line, false, true, -1, i);
 		set_caret_column(new_column, i == 0, i);
@@ -5070,7 +5101,7 @@ void TextEdit::insert_text(const String &p_text, int p_line, int p_column, bool 
 	_insert_text(p_line, p_column, p_text, &new_line, &new_column);
 
 	_offset_carets_after(p_line, p_column, new_line, new_column, p_before_selection_begin, p_before_selection_end);
-	_offset_underlines_after(p_line, p_column, new_line, new_column);
+	_offset_effects_after(p_line, p_column, new_line, new_column);
 
 	end_complex_operation();
 }
@@ -5088,7 +5119,7 @@ void TextEdit::remove_text(int p_from_line, int p_from_column, int p_to_line, in
 	_remove_text(p_from_line, p_from_column, p_to_line, p_to_column);
 	collapse_carets(p_from_line, p_from_column, p_to_line, p_to_column);
 	_offset_carets_after(p_to_line, p_to_column, p_from_line, p_from_column);
-	_offset_underlines_after(p_to_line, p_to_column, p_from_line, p_from_column);
+	_offset_effects_after(p_to_line, p_to_column, p_from_line, p_from_column);
 
 	end_complex_operation();
 }
@@ -7075,7 +7106,7 @@ void TextEdit::delete_selection(int p_caret) {
 
 		_remove_text(selection_from_line, selection_from_column, selection_to_line, selection_to_column);
 		_offset_carets_after(selection_to_line, selection_to_column, selection_from_line, selection_from_column);
-		_offset_underlines_after(selection_to_line, selection_to_column, selection_from_line, selection_from_column);
+		_offset_effects_after(selection_to_line, selection_to_column, selection_from_line, selection_from_column);
 		merge_overlapping_carets();
 
 		deselect(i);
@@ -8607,7 +8638,7 @@ void TextEdit::_backspace_internal(int p_caret) {
 		_remove_text(from_line, from_column, to_line, to_column);
 		collapse_carets(from_line, from_column, to_line, to_column);
 		_offset_carets_after(to_line, to_column, from_line, from_column);
-		_offset_underlines_after(to_line, to_column, from_line, from_column);
+		_offset_effects_after(to_line, to_column, from_line, from_column);
 
 		set_caret_line(from_line, false, true, -1, i);
 		set_caret_column(from_column, i == 0, i);
@@ -9172,7 +9203,7 @@ void TextEdit::_offset_carets_after(int p_old_line, int p_old_column, int p_new_
 	}
 }
 
-void TextEdit::_offset_underlines_after(int p_old_line, int p_old_column, int p_new_line, int p_new_column) {
+void TextEdit::_offset_effects_after(int p_old_line, int p_old_column, int p_new_line, int p_new_column) {
 	int edit_height = p_new_line - p_old_line;
 	int edit_size = p_new_column - p_old_column;
 	if (edit_height == 0 && edit_size == 0) {
@@ -9183,7 +9214,7 @@ void TextEdit::_offset_underlines_after(int p_old_line, int p_old_column, int p_
 	// is removing text.
 	bool include_end = edit_height == 0 ? edit_size < 0 : edit_height < 0;
 
-	for (Underline &u : underlines) {
+	for (AnnotationEffect &u : annotation_effects) {
 		int ul_start_line = u.start_line;
 		int ul_start_column = u.start_column;
 		bool ul_start_after = ul_start_line > p_old_line || (ul_start_line == p_old_line && ul_start_column > p_old_column);
@@ -9198,7 +9229,7 @@ void TextEdit::_offset_underlines_after(int p_old_line, int p_old_column, int p_
 			u.start_column = ul_start_column;
 		}
 
-		// Now for end side of underline!
+		// Now for end side of effect!
 		int ul_end_line = u.end_line;
 		int ul_end_column = u.end_column;
 		bool ul_end_after = ul_end_line > p_old_line || (ul_end_line == p_old_line && ul_end_column > p_old_column);
