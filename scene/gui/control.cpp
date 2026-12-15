@@ -845,11 +845,13 @@ Transform2D Control::get_transform() const {
 	return xform;
 }
 
+/*
+TODO: Doesn't seem to do anything
 void Control::_top_level_changed_on_parent() {
 	// Update root control status.
 	_notification(NOTIFICATION_EXIT_CANVAS);
 	_notification(NOTIFICATION_ENTER_CANVAS);
-}
+}*/
 
 /// Anchors and offsets.
 
