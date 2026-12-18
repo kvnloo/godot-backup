@@ -30,14 +30,19 @@
 
 #pragma once
 
-#include "core/object/worker_thread_pool.h"
-#include "core/os/thread.h"
 #include "core/templates/command_queue_mt.h"
 #include "servers/physics_2d/physics_server_2d.h"
 
-#define ASYNC_COND_PUSH (Thread::get_caller_id() != server_thread && !(doing_sync.is_set() && Thread::is_main_thread()))
-#define ASYNC_COND_PUSH_AND_RET (Thread::get_caller_id() != server_thread && !(doing_sync.is_set() && Thread::is_main_thread()))
-#define ASYNC_COND_PUSH_AND_SYNC (Thread::get_caller_id() != server_thread && !(doing_sync.is_set() && Thread::is_main_thread()))
+#ifdef DEBUG_ENABLED
+#include "core/os/thread_safe.h"
+#define ASYNC_COND_PUSH _async_cond()
+#define ASYNC_COND_PUSH_AND_RET _async_cond_wait()
+#define ASYNC_COND_PUSH_AND_SYNC _async_cond_wait()
+#else
+#define ASYNC_COND_PUSH _async_cond()
+#define ASYNC_COND_PUSH_AND_RET _async_cond()
+#define ASYNC_COND_PUSH_AND_SYNC _async_cond()
+#endif
 
 #ifdef DEBUG_SYNC
 #define SYNC_DEBUG print_line("sync on: " + String(__FUNCTION__));
@@ -67,16 +72,53 @@ class PhysicsServer2DWrapMT : public PhysicsServer2D {
 
 	mutable CommandQueueMT command_queue;
 
-	Thread::ID server_thread = Thread::UNASSIGNED_ID;
-	WorkerThreadPool::TaskID server_task_id = WorkerThreadPool::INVALID_TASK_ID;
+	Thread::ID server_thread = Thread::UNASSIGNED_ID; // read during command pumping, write outside of command pumping
+	Thread physics_thread;
+	const bool create_thread;
 	bool exit = false;
-	bool create_thread = false;
-	SafeFlag doing_sync;
+	bool in_sync_period = false;
+	bool flush_on_main_thread = true;
+	bool request_server_thread_pause = false; // read/write from server_thread only
 
-	void _assign_mt_ids(WorkerThreadPool::TaskID p_pump_task_id);
+	Semaphore server_thread_paused;
+	Semaphore server_thread_resume;
+	SafeFlag in_step_period;
+
 	void _thread_exit();
 	void _thread_loop();
+	static void _thread_loop(void *p_user);
 	void _thread_sync();
+	void _thread_step(real_t p_step);
+
+	void _set_flush_on_main_thread(bool p_enable);
+
+	bool _async_cond() const {
+		const Thread::ID caller_id = Thread::get_caller_id();
+		// `flush_on_main_thread` is only safe to be read from the main thread, so be wary of the logical ordering.
+		return !((caller_id == server_thread) || (caller_id == Thread::MAIN_ID && flush_on_main_thread));
+	}
+
+#ifdef DEBUG_ENABLED
+	bool _async_cond_wait() const {
+		const Thread::ID caller_id = Thread::get_caller_id();
+		if ((caller_id == server_thread) || (caller_id == Thread::MAIN_ID && flush_on_main_thread)) {
+			return false;
+		}
+
+		// Waiting on the engine during `in_step_period` from saturated PTG worker threads can cause a deadlock.
+		// The engine needs the worker threads to complete it's step, and the worker threads are waiting on the engine.
+		//
+		// If we are on a PTG worker thread, we should be assured of observing in_step_period == true if the step has started.
+		// We should be assured of observing it turning false within a command or two. So we cannot miss an error.
+		// We are also assured that we cannot trigger an error when the user has called at the correct time (from PTG threads).
+		//
+		// It still needs to be acquire / release SafeFlag to avoid missing the error (reading false when the step isn't finished).
+		ERR_FAIL_COND_V_MSG(create_thread && in_step_period.is_set() && get_current_process_thread_group(), true,
+				"Cannot call physics functions from Process Thread Group Sub Thread during the physics solver step without "
+				"risking stalls or deadlocks. Call from a safe time period such as `_physics_process` or turn off `Run On Separate Thread`.");
+		return true;
+	}
+#endif
 
 public:
 	//FUNC1RID(shape,ShapeType); todo fix
@@ -320,6 +362,10 @@ public:
 	virtual void flush_queries() override;
 	virtual void finish() override;
 
+	virtual void prepare_for_main_thread_group_processing() override;
+	virtual void prepare_for_sub_thread_group_processing() override;
+	virtual void end_thread_group_processing() override;
+
 	virtual bool is_flushing_queries() const override {
 		return physics_server_2d->is_flushing_queries();
 	}
@@ -330,12 +376,15 @@ public:
 
 	PhysicsServer2DWrapMT(PhysicsServer2D *p_contained, bool p_create_thread);
 	~PhysicsServer2DWrapMT();
+};
 
 #undef ServerNameWrapMT
 #undef ServerName
 #undef server_name
 #undef WRITE_ACTION
-};
+#undef ASYNC_COND_PUSH
+#undef ASYNC_COND_PUSH_AND_RET
+#undef ASYNC_COND_PUSH_AND_SYNC
 
 #ifdef DEBUG_SYNC
 #undef DEBUG_SYNC
