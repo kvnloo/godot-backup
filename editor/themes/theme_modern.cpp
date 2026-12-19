@@ -1851,16 +1851,6 @@ void ThemeModern::populate_editor_styles(const Ref<EditorTheme> &p_theme, Editor
 		bottom_panel_button_hover->set_content_margin_individual(EDSCALE_RND(p_config.base_margin * 2), EDSCALE_RND(p_config.base_margin * 1.2), EDSCALE_RND(p_config.base_margin * 2), EDSCALE_RND(p_config.base_margin * 1.2));
 
 		p_theme->set_stylebox("BottomPanel", EditorStringName(EditorStyles), style_bottom_panel);
-		p_theme->set_type_variation("BottomPanel", "TabContainer");
-		p_theme->set_stylebox(SceneStringName(panel), "BottomPanel", style_bottom_panel_hidden);
-		p_theme->set_stylebox("tabbar_background", "BottomPanel", style_bottom_panel_tabbar);
-		p_theme->set_stylebox("tab_selected", "BottomPanel", bottom_panel_button_pressed);
-		p_theme->set_stylebox("tab_hovered", "BottomPanel", bottom_panel_button_hover);
-		p_theme->set_stylebox("tab_unselected", "BottomPanel", style_bottom_tab);
-		p_theme->set_color("font_unselected_color", "BottomPanel", p_config.font_color);
-		p_theme->set_color("font_hovered_color", "BottomPanel", p_config.font_hover_color);
-		p_theme->set_color("font_selected_color", "BottomPanel", p_config.font_hover_color);
-		p_theme->set_constant("tab_separation", "BottomPanel", p_config.separation_margin);
 
 		p_theme->set_type_variation("BottomPanelButton", "FlatMenuButton");
 
@@ -1877,8 +1867,6 @@ void ThemeModern::populate_editor_styles(const Ref<EditorTheme> &p_theme, Editor
 		p_theme->set_color("icon_pressed_color", "BottomPanelButton", Color(1, 1, 1, 1));
 		Color icon_hover_color = p_config.icon_normal_color * (p_config.dark_icon_and_font ? 1.15 : 1.0);
 		icon_hover_color.a = 1.0;
-		p_theme->set_color("icon_hover_color", "BottomPanel", icon_hover_color);
-		p_theme->set_color("icon_hover_pressed_color", "BottomPanel", icon_hover_color);
 		p_theme->set_color("icon_hover_color", "BottomPanelButton", icon_hover_color);
 		p_theme->set_color("icon_hover_pressed_color", "BottomPanelButton", p_config.accent_color);
 		p_theme->set_color("icon_pressed_color", "BottomPanelButton", p_config.accent_color);
