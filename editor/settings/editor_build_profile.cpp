@@ -450,7 +450,7 @@ String EditorBuildProfile::get_build_option_name(BuildOption p_build_option) {
 		TTRC("SIL Graphite Fonts"),
 		TTRC("Multi-channel Signed Distance Field Font Rendering"),
 	};
-	return TTR(build_option_names[p_build_option]);
+	return build_option_names[p_build_option];
 }
 
 String EditorBuildProfile::get_build_option_description(BuildOption p_build_option) {
@@ -489,7 +489,7 @@ String EditorBuildProfile::get_build_option_description(BuildOption p_build_opti
 		TTRC("Multi-channel signed distance field font rendering support using msdfgen library (pre-rendered MSDF fonts can be used even if this option is disabled)."),
 	};
 
-	return TTR(build_option_descriptions[p_build_option]);
+	return build_option_descriptions[p_build_option];
 }
 
 String EditorBuildProfile::get_build_option_identifier(BuildOption p_build_option) {
@@ -527,7 +527,7 @@ String EditorBuildProfile::get_build_option_category_name(BuildOptionCategory p_
 		TTRC("Text Rendering and Font Options:"),
 	};
 
-	return TTR(build_option_subcategories[p_build_option_category]);
+	return build_option_subcategories[p_build_option_category];
 }
 
 Error EditorBuildProfile::save_to_file(const String &p_path) {
@@ -1189,6 +1189,7 @@ void EditorBuildProfileManager::_fill_classes_from(TreeItem *p_parent, const Str
 	class_item->set_editable(0, true);
 	class_item->set_selectable(0, true);
 	class_item->set_metadata(0, p_class);
+	class_item->set_auto_translate_mode(0, AUTO_TRANSLATE_MODE_DISABLED);
 
 	bool collapsed = edited->is_item_collapsed(p_class);
 	class_item->set_collapsed(collapsed);
@@ -1301,6 +1302,7 @@ void EditorBuildProfileManager::_update_edited_profile() {
 		build_cat = class_list->create_item(root);
 
 		build_cat->set_text(0, EditorBuildProfile::get_build_option_category_name(EditorBuildProfile::BuildOptionCategory(i)));
+		build_cat->set_auto_translate_mode(0, AUTO_TRANSLATE_MODE_ALWAYS);
 		subcats[EditorBuildProfile::BuildOptionCategory(i)] = build_cat;
 	}
 
@@ -1316,6 +1318,7 @@ void EditorBuildProfileManager::_update_edited_profile() {
 		if (!edited->is_build_option_disabled(EditorBuildProfile::BuildOption(i))) {
 			build_option->set_checked(0, true);
 		}
+		build_option->set_auto_translate_mode(0, AUTO_TRANSLATE_MODE_ALWAYS);
 
 		if (i == build_option_selected) {
 			build_option->select(0);
@@ -1324,6 +1327,7 @@ void EditorBuildProfileManager::_update_edited_profile() {
 
 	TreeItem *classes = class_list->create_item(root);
 	classes->set_text(0, TTRC("Nodes and Classes:"));
+	classes->set_auto_translate_mode(0, AUTO_TRANSLATE_MODE_ALWAYS);
 
 	_fill_classes_from(classes, "Node", class_selected);
 	_fill_classes_from(classes, "Resource", class_selected);
@@ -1452,7 +1456,6 @@ EditorBuildProfileManager::EditorBuildProfileManager() {
 
 	// It will be displayed once the user creates or chooses a profile.
 	class_list = memnew(Tree);
-	class_list->set_auto_translate_mode(AUTO_TRANSLATE_MODE_DISABLED);
 	class_list->set_hide_root(true);
 	class_list->set_edit_checkbox_cell_only_when_checkbox_is_pressed(true);
 	class_list->set_theme_type_variation("TreeSecondary");
