@@ -279,6 +279,7 @@ bool GDScriptEditorLanguage::validate(const String &p_script, const String &p_pa
 		if (r_diagnostics) {
 			for (const GDScriptParser::ParserError &error : parser.get_errors()) {
 				Diagnostic diagnostic(DiagnosticSeverity::ERROR, error.message, range_of(error));
+				diagnostic.code = error.warning_code;
 				r_diagnostics->push_back(diagnostic);
 			}
 
