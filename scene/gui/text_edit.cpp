@@ -1818,12 +1818,18 @@ void TextEdit::_notification(int p_what) {
 							if (!clipped && (char_ofs + char_margin) >= xmargin_beg && (char_ofs + glyphs[j].advance + char_margin) <= xmargin_end) {
 								// Determine whether or not to draw this glyph with a faded style.
 								for (const AnnotationEffect &fx : annotation_effects) {
-									if (fx.type != AnnotationEffect::TYPE_FADED) {
+									if (fx.type != AnnotationEffect::TYPE_FADED || (line < fx.start_line || fx.end_line < line)) {
 										continue;
 									}
 
-									if ((line == fx.start_line && fx.start_column <= glyphs[j].start) || (fx.start_line < line && line < fx.end_line) || (line == fx.end_line && glyphs[j].end <= fx.end_column)) {
-										gl_color.a = fx.opacity;
+									if (fx.start_line < fx.end_line) {
+										if ((line == fx.start_line && fx.start_column <= glyphs[j].start) || (fx.start_line < line && line < fx.end_line) || (line == fx.end_line && glyphs[j].end <= fx.end_column)) {
+											gl_color.a = fx.opacity;
+										}
+									} else if (fx.start_line == fx.end_line) {
+										if (fx.start_column <= glyphs[j].start && glyphs[j].end <= fx.end_column) {
+											gl_color.a = fx.opacity;
+										}
 									}
 								}
 
