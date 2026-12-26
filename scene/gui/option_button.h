@@ -46,6 +46,7 @@ class OptionButton : public Button {
 	bool allow_reselect = false;
 	bool initialized = false;
 	int queued_current = -1;
+	bool popup_open_on_press = false;
 
 	struct ThemeCache {
 		Ref<StyleBox> normal;
@@ -90,6 +91,7 @@ protected:
 	void _validate_property(PropertyInfo &p_property) const;
 	static void _bind_methods();
 
+	virtual void gui_input(const Ref<InputEvent> &p_event) override;
 	virtual void shortcut_input(const Ref<InputEvent> &p_event) override;
 
 public:

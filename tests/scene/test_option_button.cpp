@@ -34,6 +34,7 @@ TEST_FORCE_LINK(test_option_button)
 
 #ifndef ADVANCED_GUI_DISABLED
 
+#include "core/input/input.h"
 #include "scene/gui/option_button.h"
 #include "scene/gui/popup_menu.h"
 #include "scene/main/scene_tree.h"
@@ -197,6 +198,56 @@ TEST_CASE("[SceneTree][OptionButton] Tapping a release-mode dropdown twice") {
 	SEND_GUI_MOUSE_BUTTON_RELEASED_EVENT(tap_position, MouseButton::LEFT, MouseButtonMask::NONE, Key::NONE);
 
 	SIGNAL_UNWATCH(test_opt, "pressed");
+	memdelete(test_opt);
+}
+
+TEST_CASE("[SceneTree][OptionButton] Activating the button while its popup is open closes the popup") {
+	OptionButton *test_opt = memnew(OptionButton);
+	SceneTree::get_singleton()->get_root()->add_child(test_opt);
+	test_opt->set_size(Size2(400, 200));
+	test_opt->add_item("Item");
+	PopupMenu *popup = test_opt->get_popup();
+
+	const bool was_emulating_mouse = Input::get_singleton()->is_emulating_mouse_from_touch();
+	Input::get_singleton()->set_emulate_mouse_from_touch(true);
+	bool use_touch = true;
+
+	SUBCASE("Touch, press mode") {
+		test_opt->set_action_mode(BaseButton::ACTION_MODE_BUTTON_PRESS);
+	}
+	SUBCASE("Touch, release mode") {
+		test_opt->set_action_mode(BaseButton::ACTION_MODE_BUTTON_RELEASE);
+	}
+	SUBCASE("Mouse, press mode") {
+		use_touch = false;
+		test_opt->set_action_mode(BaseButton::ACTION_MODE_BUTTON_PRESS);
+	}
+	SUBCASE("Mouse, release mode") {
+		use_touch = false;
+		test_opt->set_action_mode(BaseButton::ACTION_MODE_BUTTON_RELEASE);
+	}
+
+	const Point2 position = Point2(100, 100);
+	if (!use_touch) {
+		SEND_GUI_MOUSE_MOTION_EVENT(position, MouseButtonMask::NONE, Key::NONE);
+	}
+
+	// Open, close, then open again.
+	for (int i = 0; i < 3; i++) {
+		CAPTURE(i);
+		if (use_touch) {
+			SEND_GUI_TOUCH_EVENT(position, true, false);
+			SEND_GUI_TOUCH_EVENT(position, false, false);
+		} else {
+			SEND_GUI_MOUSE_BUTTON_EVENT(position, MouseButton::LEFT, MouseButtonMask::LEFT, Key::NONE);
+			SEND_GUI_MOUSE_BUTTON_RELEASED_EVENT(position, MouseButton::LEFT, MouseButtonMask::NONE, Key::NONE);
+		}
+		const bool should_be_open = i != 1;
+		CHECK(popup->is_visible() == should_be_open);
+		CHECK(test_opt->is_pressed() == should_be_open);
+	}
+
+	Input::get_singleton()->set_emulate_mouse_from_touch(was_emulating_mouse);
 	memdelete(test_opt);
 }
 

@@ -37,6 +37,24 @@
 
 static const int NONE_SELECTED = -1;
 
+void OptionButton::gui_input(const Ref<InputEvent> &p_event) {
+	ERR_FAIL_COND(p_event.is_null());
+
+	const int device = p_event->get_device();
+	const bool is_real = device != InputEvent::DEVICE_ID_EMULATION && device != InputEvent::DEVICE_ID_INTERNAL;
+
+	// Pressing outside the popup closes it before the release, so remember that it was open.
+	if (is_real && p_event->is_pressed() && !p_event->is_echo()) {
+		popup_open_on_press = popup->is_visible();
+	}
+
+	Button::gui_input(p_event);
+
+	if (is_real && p_event->is_released()) {
+		popup_open_on_press = false;
+	}
+}
+
 void OptionButton::shortcut_input(const Ref<InputEvent> &p_event) {
 	ERR_FAIL_COND(p_event.is_null());
 
@@ -200,8 +218,10 @@ void OptionButton::_selected(int p_which) {
 }
 
 void OptionButton::pressed() {
-	if (popup->is_visible()) {
+	if (popup_open_on_press || popup->is_visible()) {
+		popup_open_on_press = false;
 		popup->hide();
+		set_pressed(false); // The popup may already be hidden, in which case it won't reset the button.
 		return;
 	}
 
