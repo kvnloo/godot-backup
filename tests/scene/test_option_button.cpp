@@ -35,6 +35,11 @@ TEST_FORCE_LINK(test_option_button)
 #ifndef ADVANCED_GUI_DISABLED
 
 #include "scene/gui/option_button.h"
+#include "scene/gui/popup_menu.h"
+#include "scene/main/scene_tree.h"
+#include "scene/main/window.h"
+#include "tests/display_server_mock.h"
+#include "tests/signal_watcher.h"
 
 namespace TestOptionButton {
 
@@ -154,6 +159,44 @@ TEST_CASE("[SceneTree][OptionButton] Many items") {
 		test_opt->remove_item(0);
 	}
 
+	memdelete(test_opt);
+}
+
+TEST_CASE("[SceneTree][OptionButton] Tapping a release-mode dropdown twice") {
+	OptionButton *test_opt = memnew(OptionButton);
+	SceneTree::get_singleton()->get_root()->add_child(test_opt);
+	test_opt->set_size(Size2(400, 200));
+	test_opt->set_action_mode(BaseButton::ACTION_MODE_BUTTON_RELEASE);
+	test_opt->add_item("Item");
+	PopupMenu *popup = test_opt->get_popup();
+
+	SIGNAL_WATCH(test_opt, "pressed");
+	Array pressed_args;
+	pressed_args.push_back(Array());
+
+	const Point2 tap_position = Point2(100, 100);
+
+	// The first tap opens the popup.
+	SEND_GUI_TOUCH_EVENT(tap_position, true, false);
+	SEND_GUI_TOUCH_EVENT(tap_position, false, false);
+	CHECK(popup->is_visible());
+	SIGNAL_CHECK("pressed", pressed_args);
+	SIGNAL_DISCARD("pressed");
+
+	// Tap again while a mouse button is held, like the one a touchscreen emulates.
+	// Reopening the popup drops the mouse focus, which sends the button a fake release.
+	// That must not activate it a second time (GH-126818).
+	SEND_GUI_MOUSE_BUTTON_EVENT(tap_position, MouseButton::LEFT, MouseButtonMask::LEFT, Key::NONE);
+	CHECK_FALSE(popup->is_visible());
+	SEND_GUI_TOUCH_EVENT(tap_position, true, false);
+	SEND_GUI_TOUCH_EVENT(tap_position, false, false);
+
+	CHECK(popup->is_visible());
+	SIGNAL_CHECK("pressed", pressed_args);
+
+	SEND_GUI_MOUSE_BUTTON_RELEASED_EVENT(tap_position, MouseButton::LEFT, MouseButtonMask::NONE, Key::NONE);
+
+	SIGNAL_UNWATCH(test_opt, "pressed");
 	memdelete(test_opt);
 }
 
