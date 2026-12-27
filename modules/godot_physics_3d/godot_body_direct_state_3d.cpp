@@ -99,6 +99,10 @@ Vector3 GodotPhysicsDirectBodyState3D::get_velocity_at_local_position(const Vect
 	return body->get_velocity_in_local_point(p_position);
 }
 
+Vector3 GodotPhysicsDirectBodyState3D::get_velocity_at_offset(const Vector3 &p_offset) const {
+	return body->get_velocity_in_local_point(p_offset);
+}
+
 void GodotPhysicsDirectBodyState3D::apply_central_impulse(const Vector3 &p_impulse) {
 	body->wakeup();
 	body->apply_central_impulse(p_impulse);

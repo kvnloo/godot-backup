@@ -62,6 +62,7 @@ public:
 	virtual Transform3D get_transform() const override;
 
 	virtual Vector3 get_velocity_at_local_position(const Vector3 &p_position) const override;
+	virtual Vector3 get_velocity_at_offset(const Vector3 &p_offset) const override;
 
 	virtual void apply_central_impulse(const Vector3 &p_impulse) override;
 	virtual void apply_impulse(const Vector3 &p_impulse, const Vector3 &p_position = Vector3()) override;

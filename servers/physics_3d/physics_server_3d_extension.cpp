@@ -76,6 +76,7 @@ void PhysicsDirectBodyState3DExtension::_bind_methods() {
 	GDVIRTUAL_BIND(_get_transform);
 
 	GDVIRTUAL_BIND(_get_velocity_at_local_position, "local_position");
+	GDVIRTUAL_BIND(_get_velocity_at_offset, "global_offset");
 
 	GDVIRTUAL_BIND(_apply_central_impulse, "impulse");
 	GDVIRTUAL_BIND(_apply_impulse, "impulse", "position");

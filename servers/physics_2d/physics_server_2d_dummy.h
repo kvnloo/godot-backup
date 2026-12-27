@@ -59,6 +59,7 @@ public:
 	virtual Transform2D get_transform() const override { return Transform2D(); }
 
 	virtual Vector2 get_velocity_at_local_position(const Vector2 &p_position) const override { return Vector2(); }
+	virtual Vector2 get_velocity_at_offset(const Vector2 &p_offset) const override { return Vector2(); }
 
 	virtual void apply_central_impulse(const Vector2 &p_impulse) override {}
 	virtual void apply_torque_impulse(real_t p_torque) override {}

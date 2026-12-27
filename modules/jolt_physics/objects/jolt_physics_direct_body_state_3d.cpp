@@ -98,8 +98,13 @@ Transform3D JoltPhysicsDirectBodyState3D::get_transform() const {
 	return body->get_transform_scaled();
 }
 
+// Deprecated.
 Vector3 JoltPhysicsDirectBodyState3D::get_velocity_at_local_position(const Vector3 &p_local_position) const {
 	return body->get_velocity_at_position(body->get_position() + p_local_position);
+}
+
+Vector3 JoltPhysicsDirectBodyState3D::get_velocity_at_offset(const Vector3 &p_offset) const {
+	return body->get_velocity_at_position(body->get_position() + p_offset);
 }
 
 void JoltPhysicsDirectBodyState3D::apply_central_impulse(const Vector3 &p_impulse) {
