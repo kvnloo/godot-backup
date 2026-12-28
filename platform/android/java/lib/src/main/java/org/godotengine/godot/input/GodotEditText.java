@@ -137,6 +137,7 @@ public class GodotEditText extends EditText {
 						edit.setSelection(selectionStart, selectionEnd);
 						edit.mInputWrapper.setSelection(true);
 					} else {
+						edit.setSelection(msg.arg1);
 						edit.mInputWrapper.setSelection(false);
 					}
 
@@ -249,6 +250,7 @@ public class GodotEditText extends EditText {
 
 		// pass event to godot in special cases
 		if (needHandlingInGodot(keyCode, keyEvent) && mRenderView.getInputHandler().onKeyDown(keyCode, keyEvent)) {
+			super.onKeyDown(keyCode, keyEvent);
 			return true;
 		} else {
 			return super.onKeyDown(keyCode, keyEvent);
@@ -276,6 +278,7 @@ public class GodotEditText extends EditText {
 		}
 
 		if (needHandlingInGodot(keyCode, keyEvent) && mRenderView.getInputHandler().onKeyUp(keyCode, keyEvent)) {
+			super.onKeyUp(keyCode, keyEvent);
 			return true;
 		} else {
 			return super.onKeyUp(keyCode, keyEvent);
@@ -311,11 +314,11 @@ public class GodotEditText extends EditText {
 			this.mMaxInputLength = maxInputLength;
 		} else if (cursorEnd == -1) { // not text selection
 			cursorStart = Math.min(p_existing_text.length(), cursorStart);
-			this.mOriginText = p_existing_text.substring(0, cursorStart);
+			this.mOriginText = p_existing_text;
 			this.mMaxInputLength = maxInputLength - (p_existing_text.length() - cursorStart);
 		} else {
 			cursorEnd = Math.min(p_existing_text.length(), cursorEnd);
-			this.mOriginText = p_existing_text.substring(0, cursorEnd);
+			this.mOriginText = p_existing_text;
 			this.mMaxInputLength = maxInputLength - (p_existing_text.length() - cursorEnd);
 		}
 
